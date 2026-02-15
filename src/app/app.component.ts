@@ -17,7 +17,7 @@ import { IResponseSendOrder } from './models/order.model';
 })
 export class AppComponent {
   title = 'Бургер чеддер';
-  currency = '$';
+  currency = '₽';
   loaderShowed = true;
   loader = true;
 
@@ -32,7 +32,10 @@ export class AppComponent {
 
   goodsData!: IProduct[];
 
-  constructor(private fb: FormBuilder, private appService: AppService) {}
+  constructor(
+    private fb: FormBuilder,
+    private appService: AppService,
+  ) {}
 
   @HostListener('document:mousemove', ['$event'])
   onMouseMove(event: MouseEvent) {
@@ -53,15 +56,22 @@ export class AppComponent {
       this.loader = false;
     }, 4000);
 
-    this.appService.getData().subscribe(data => {
+    this.appService.getData().subscribe((data) => {
       this.goodsData = data;
+
+      // пересчет в рубли при загрузке
+      this.goodsData.forEach((item: IProduct) => {
+        item.price = +(item.basePrice * 90).toFixed(1);
+      });
     });
   }
 
   scrollTo(target: HTMLElement, burger?: IProduct) {
     target.scrollIntoView({ behavior: 'smooth' });
     if (burger) {
-      this.form.patchValue({ order: `${burger.title} (${burger.price} ${this.currency})` });
+      this.form.patchValue({
+        order: `${burger.title} (${burger.price} ${this.currency})`,
+      });
     }
   }
 
@@ -81,6 +91,9 @@ export class AppComponent {
     } else if (this.currency === '€') {
       newCurrency = '¥';
       coefficient = 6.9;
+    } else if (this.currency === '¥') {
+      newCurrency = '$';
+      coefficient = 1;
     }
 
     this.currency = newCurrency;
